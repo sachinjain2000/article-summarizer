@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Article Summarizer with Text-to-Speech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #2d3748;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 20px auto;
+        }
+
+        .status-loading {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .status-ready {
+            background: #c6f6d5;
+            color: #38a169;
+        }
+
+        .form-section {
+            background: #f7fafc;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .form-group input[type="url"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .voice-selector {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .voice-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .voice-option {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .voice-option:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .voice-option.selected {
+            border-color: #667eea;
+            background: #ebf4ff;
+        }
+
+        .voice-option .name {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .voice-option .grade {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+
+        .voice-option .description {
+            font-size: 0.85rem;
+            color: #4a5568;
+            margin-top: 2px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            disabled: opacity 0.6;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            background: #f7fafc;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: #718096;
+            flex-wrap: wrap;
+        }
+
+        .summary-content {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            line-height: 1.6;
+            color: #2d3748;
+            font-size: 1.05rem;
+            border-left: 4px solid #667eea;
+            margin-bottom: 20px;
+        }
+
+        .audio-section {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .audio-player {
+            width: 100%;
+            max-width: 500px;
+            margin: 15px auto;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #c53030;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #38a169;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #38a169;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .voice-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .stats {
+                justify-content: space-between;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Article Summarizer</h1>
+            <p>Powered by Qwen3-0.6B and Kokoro TTS</p>
+            <div id="modelStatus" class="status-indicator status-loading">
+                🔄 Loading AI models...
+            </div>
+        </div>
+
+        <form id="summarizerForm" class="form-section">
+            <div class="form-group">
+                <label for="articleUrl">📰 Article URL</label>
+                <input 
+                    type="url" 
+                    id="articleUrl" 
+                    name="articleUrl" 
+                    placeholder="https://example.com/article"
+                    required
+                >
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="generateAudio" name="generateAudio">
+                <label for="generateAudio">🎵 Generate text-to-speech audio</label>
+            </div>
+
+            <div id="voiceSelector" class="voice-selector">
+                <label>🎭 Select Voice</label>
+                <div id="voiceGrid" class="voice-grid">
+                    <!-- Voices will be loaded here -->
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="submit-btn">
+                ✨ Summarize Article
+            </button>
+        </form>
+
+        <div id="loadingSection" class="loading">
+            <div class="spinner"></div>
+            <p>Processing your article...</p>
+        </div>
+
+        <div id="resultSection" class="result-section">
+            <div class="result-header">
+                <h2 class="result-title">📋 Summary</h2>
+                <div id="stats" class="stats">
+                    <!-- Stats will be inserted here -->
+                </div>
+            </div>
+            
+            <div id="summaryContent" class="summary-content">
+                <!-- Summary will be inserted here -->
+            </div>
+
+            <div id="audioSection" class="audio-section">
+                <h3>🎧 Audio Playback</h3>
+                <p>Listen to your summary:</p>
+                <audio id="audioPlayer" class="audio-player" controls>
+                    Your browser does not support the audio element.
+                </audio>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <!-- Error messages will be shown here -->
+        </div>
+    </div>
+
+    <script>
+        let selectedVoice = 'af_heart';
+        let modelsReady = false;
+
+        // Check model status on page load
+        async function checkModelStatus() {
+            try {
+                const response = await fetch('/status');
+                const status = await response.json();
+                
+                const statusEl = document.getElementById('modelStatus');
+                
+                if (status.loaded) {
+                    statusEl.textContent = '✅ AI models ready!';
+                    statusEl.className = 'status-indicator status-ready';
+                    modelsReady = true;
+                    loadVoices();
+                } else if (status.error) {
+                    statusEl.textContent = `❌ Error loading models: ${status.error}`;
+                    statusEl.className = 'status-indicator status-loading';
+                } else {
+                    statusEl.textContent = '🔄 Loading AI models...';
+                    setTimeout(checkModelStatus, 2000);
+                }
+            } catch (error) {
+                console.error('Error checking status:', error);
+                setTimeout(checkModelStatus, 5000);
+            }
+        }
+
+        // Load available voices
+        async function loadVoices() {
+            try {
+                const response = await fetch('/voices');
+                const voices = await response.json();
+                
+                const voiceGrid = document.getElementById('voiceGrid');
+                voiceGrid.innerHTML = '';
+                
+                voices.forEach((voice, index) => {
+                    const voiceEl = document.createElement('div');
+                    voiceEl.className = `voice-option${index === 0 ? ' selected' : ''}`;
+                    voiceEl.dataset.voice = voice.id;
+                    
+                    voiceEl.innerHTML = `
+                        <div class="name">${voice.name}</div>
+                        <div class="grade">Grade: ${voice.grade}</div>
+                        <div class="description">${voice.description}</div>
+                    `;
+                    
+                    voiceEl.addEventListener('click', () => selectVoice(voice.id, voiceEl));
+                    voiceGrid.appendChild(voiceEl);
+                });
+            } catch (error) {
+                console.error('Error loading voices:', error);
+            }
+        }
+
+        // Select voice
+        function selectVoice(voiceId, element) {
+            document.querySelectorAll('.voice-option').forEach(el => {
+                el.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            selectedVoice = voiceId;
+        }
+
+        // Toggle voice selector
+        document.getElementById('generateAudio').addEventListener('change', function() {
+            const voiceSelector = document.getElementById('voiceSelector');
+            voiceSelector.style.display = this.checked ? 'block' : 'none';
+        });
+
+        // Handle form submission
+        document.getElementById('summarizerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!modelsReady) {
+                showError('Please wait for the AI models to finish loading.');
+                return;
+            }
+
+            const url = document.getElementById('articleUrl').value;
+            const generateAudio = document.getElementById('generateAudio').checked;
+            
+            // Show loading
+            document.getElementById('loadingSection').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        generate_audio: generateAudio,
+                        voice: selectedVoice
+                    })
+                });
+
+                const result = await response.json();
+
+                // Hide loading
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+
+                if (result.success) {
+                    showResult(result);
+                } else {
+                    showError(result.error);
+                }
+
+            } catch (error) {
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+                showError(`Network error: ${error.message}`);
+            }
+        });
+
+        // Show results
+        function showResult(result) {
+            document.getElementById('summaryContent').textContent = result.summary;
+            
+            // Update stats
+            const stats = document.getElementById('stats');
+            stats.innerHTML = `
+                <span>📊 ${result.article_length} → ${result.summary_length} chars</span>
+                <span>📉 ${result.compression_ratio}% compression</span>
+                <span>🕒 ${result.timestamp}</span>
+            `;
+
+            // Show/hide audio section
+            const audioSection = document.getElementById('audioSection');
+            if (result.audio_file) {
+                const audioPlayer = document.getElementById('audioPlayer');
+                audioPlayer.src = result.audio_file;
+                audioSection.style.display = 'block';
+                
+                // Add duration info
+                const durationInfo = audioSection.querySelector('p');
+                durationInfo.textContent = `Listen to your summary (${result.audio_duration}s):`;
+            } else {
+                audioSection.style.display = 'none';
+            }
+
+            document.getElementById('resultSection').style.display = 'block';
+        }
+
+        // Show error
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkModelStatus();
+        });
+    </script>
+</body>
+</html>

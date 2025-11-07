@@ -1,0 +1,17 @@
+# === Runtime ===
+Flask==2.3.3
+gunicorn==21.2.0
+
+# === ML / TTS ===
+transformers>=4.41.0
+accelerate>=0.31.0
+safetensors>=0.4.3
+torch>=2.2.0
+trafilatura>=2.0.0
+soundfile>=0.12.1
+kokoro>=0.9.4
+numpy>=1.24.0
+scipy>=1.10.0
+librosa>=0.10.0.post2
+huggingface-hub>=0.23.0
+spaCy

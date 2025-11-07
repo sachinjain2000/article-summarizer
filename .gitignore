@@ -1,0 +1,21 @@
+cat > .gitignore << 'EOF'
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.cache/
+
+# macOS
+.DS_Store
+
+# Audio & generated artifacts
+*.wav
+static/audio/*
+static/summaries/*
+
+# Git / tooling
+.git/
+EOF
